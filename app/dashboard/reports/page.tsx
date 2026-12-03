@@ -21,11 +21,13 @@ import { getFlaggedReviews, getOpenReports, getReportsSummary } from '@/lib/api/
 import {
     Pagination,
     PaginationContent,
+    PaginationEllipsis,
     PaginationItem,
     PaginationLink,
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination'
+import { getPaginationPages, getPaginationRange } from '@/app/utils/pagination';
 
 function formatPerson(person: { firstName: string; lastName: string }) {
     return `${person.firstName} ${person.lastName}`.trim();
@@ -99,6 +101,8 @@ const ReportPage: React.FC = () => {
     const openReportsPerPage = openReportsMeta?.perPage ?? openReportsLimit
     const openReportsTotalPages = Math.ceil(openReporttotalCount / openReportsPerPage)
 
+
+
     const canPreviousReports = openReportsPage > 1
     const canNextReports = openReportsPage < openReportsTotalPages
 
@@ -119,8 +123,21 @@ const ReportPage: React.FC = () => {
     const flaggedReviewsperPage = flaggedReviewsMeta?.perPage ?? flaggedReviewsLimit
     const totalPages = Math.ceil(flaggedReviewstotalCount / flaggedReviewsperPage)
 
+
     const canPreviousFlagged = flaggedReviewsPage > 1
     const canNextFlagged = flaggedReviewsPage < totalPages
+
+    const { start: reportStart, end: reportEnd } = getPaginationRange(
+        openReportsPage,
+        openReportsPerPage,
+        openReporttotalCount,
+    );
+
+    const { start: flaggedStart, end: flaggedEnd } = getPaginationRange(
+        flaggedReviewsPage,
+        flaggedReviewsperPage,
+        flaggedReviewstotalCount,
+    );
 
 
 
@@ -239,7 +256,7 @@ const ReportPage: React.FC = () => {
 
                         <div className="flex items-center justify-between border-t px-3 py-4">
                             <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                                Showing {openReports.length} of {openReportsMeta?.totalCount ?? 0} reports
+                                {reportStart} - {reportEnd} of {openReporttotalCount} reports
                             </p>
 
                             <Pagination className="mx-0 w-auto justify-start sm:justify-end">
@@ -259,24 +276,36 @@ const ReportPage: React.FC = () => {
                                         />
                                     </PaginationItem>
 
-                                    {Array.from({ length: openReportsTotalPages }, (_, i) => i + 1).map((pageNum) => (
-                                        <PaginationItem key={pageNum}>
-                                            <PaginationLink
-                                                href="#"
-                                                isActive={pageNum === openReportsPage}
-                                                onClick={(e) => {
-                                                    e.preventDefault()
-                                                    setOpenReportsPage(pageNum)
-                                                }}
-                                                className={`${pageNum === openReportsPage
-                                                    ? 'bg-[#1A0089] text-white! hover:bg-[#14006b]'
-                                                    : 'text-[#1A0089]! hover:text-[#1A0089]/10 border-[#1A00894b] border-[0.5px]'
-                                                    } text-xs cursor-pointer`}
-                                            >
-                                                {pageNum}
-                                            </PaginationLink>
-                                        </PaginationItem>
-                                    ))}
+                                    {getPaginationPages(openReportsPage, openReportsTotalPages).map(
+                                        (page, index) => {
+                                            if (page === "...") {
+                                                return (
+                                                    <PaginationItem key={`report-ellipsis-${index}`}>
+                                                        <PaginationEllipsis />
+                                                    </PaginationItem>
+                                                );
+                                            }
+
+                                            return (
+                                                <PaginationItem key={page}>
+                                                    <PaginationLink
+                                                        href="#"
+                                                        isActive={page === openReportsPage}
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            setOpenReportsPage(page);
+                                                        }}
+                                                        className={`${page === openReportsPage
+                                                            ? "bg-[#1A0089] text-white! hover:bg-[#14006b]"
+                                                            : "text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]"
+                                                            } text-xs cursor-pointer`}
+                                                    >
+                                                        {page}
+                                                    </PaginationLink>
+                                                </PaginationItem>
+                                            );
+                                        }
+                                    )}
 
                                     <PaginationItem>
                                         <PaginationNext
@@ -359,7 +388,7 @@ const ReportPage: React.FC = () => {
 
                         <div className="flex items-center justify-between border-t px-3 py-4">
                             <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                                Showing {flaggedReviews.length} of {flaggedReviewsMeta?.totalCount ?? 0} flagged reviews
+                                Showing {flaggedStart} - {flaggedEnd} of {flaggedReviewstotalCount} flagged reviews
                             </p>
 
                             <Pagination className="mx-0 w-auto justify-start sm:justify-end">
@@ -377,24 +406,36 @@ const ReportPage: React.FC = () => {
                                         />
                                     </PaginationItem>
 
-                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
-                                        <PaginationItem key={pageNum}>
-                                            <PaginationLink
-                                                href="#"
-                                                isActive={pageNum === flaggedReviewsPage}
-                                                onClick={(e) => {
-                                                    e.preventDefault()
-                                                    setFlaggedReviewsPage(pageNum)
-                                                }}
-                                                className={`${pageNum === flaggedReviewsPage
-                                                    ? 'bg-[#1A0089] text-white! hover:bg-[#14006b]'
-                                                    : 'text-[#1A0089]! hover:text-[#1A0089]/10 border-[#1A00894b] border-[0.5px]'
-                                                    } text-xs cursor-pointer`}
-                                            >
-                                                {pageNum}
-                                            </PaginationLink>
-                                        </PaginationItem>
-                                    ))}
+                                    {getPaginationPages(flaggedReviewsPage, totalPages).map(
+                                        (page, index) => {
+                                            if (page === "...") {
+                                                return (
+                                                    <PaginationItem key={`flagged-ellipsis-${index}`}>
+                                                        <PaginationEllipsis />
+                                                    </PaginationItem>
+                                                );
+                                            }
+
+                                            return (
+                                                <PaginationItem key={page}>
+                                                    <PaginationLink
+                                                        href="#"
+                                                        isActive={page === flaggedReviewsPage}
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            setFlaggedReviewsPage(page);
+                                                        }}
+                                                        className={`${page === flaggedReviewsPage
+                                                            ? "bg-[#1A0089] text-white! hover:bg-[#14006b]"
+                                                            : "text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]"
+                                                            } text-xs cursor-pointer`}
+                                                    >
+                                                        {page}
+                                                    </PaginationLink>
+                                                </PaginationItem>
+                                            );
+                                        }
+                                    )}
 
                                     <PaginationItem>
                                         <PaginationNext
