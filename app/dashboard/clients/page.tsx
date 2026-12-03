@@ -11,10 +11,11 @@ import MetricCard from '@/app/components/MetricCard/MetricCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination'
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { getClientsSummary, type ClientRecord, type ClientStatus } from '@/lib/api/clients'
+import { getPaginationPages, getPaginationRange } from '@/app/utils/pagination'
 
 type TabValue = 'all' | ClientStatus
 
@@ -138,8 +139,18 @@ const ClientPage = () => {
     const summary = data?.summary
     const meta = result?.meta
     const records = result?.records ?? []
+    const totalCount = meta?.totalCount ?? 0
+    const perPage = meta?.perPage ?? PAGE_SIZE
     const derivedPageCount = Math.ceil((meta?.totalCount ?? 0) / (meta?.perPage ?? PAGE_SIZE))
     const pageCount = Math.max(derivedPageCount, 1)
+
+
+    const { start, end } = getPaginationRange(
+        currentPage,
+        perPage,
+        totalCount,
+    );
+
 
     const metrics = useMemo(() => {
         const suspendedAndBanned = (summary?.suspendedClients ?? 0) + (summary?.bannedClients ?? 0)
@@ -182,11 +193,6 @@ const ClientPage = () => {
         FLAGGED: summary?.flaggedClients ?? 0,
         SUSPENDED: summary?.suspendedClients ?? 0,
         BANNED: summary?.bannedClients ?? 0,
-    }
-
-    const handlePageChange = (pageNumber: number) => {
-        const nextPage = Math.min(Math.max(pageNumber, 1), pageCount)
-        setCurrentPage(nextPage)
     }
 
     const renderStatusBadge = (statusValue: ClientStatus) => getStatusBadge(statusValue)
@@ -368,7 +374,7 @@ const ClientPage = () => {
 
                         <div className="flex items-center justify-between border-t w-full py-4">
                             <p className="md:text-sm text-xs text-muted-foreground font-medium">
-                                Showing {records.length} of {meta?.totalCount ?? 0} clients
+                                Showing {start} - {end} of {totalCount} clients
                             </p>
 
                             {pageCount > 1 ? (
@@ -379,39 +385,66 @@ const ClientPage = () => {
                                                 <PaginationPrevious
                                                     href="#"
                                                     onClick={(event) => {
-                                                        event.preventDefault()
-                                                        if (currentPage > 1) handlePageChange(currentPage - 1)
+                                                        event.preventDefault();
+
+                                                        if (currentPage > 1) {
+                                                            setCurrentPage((page) => page - 1);
+                                                        }
                                                     }}
                                                     aria-disabled={currentPage <= 1}
-                                                    className="text-[#1A0089]! hover:text-[#14006b] border-[#1A00894b] md:text-xs text-[11px] border-[0.5px]"
+                                                    className={`text-[#1A0089]! hover:text-[#14006b] border-[#1A00894b] md:text-xs text-[11px] border-[0.5px] ${currentPage <= 1
+                                                        ? "opacity-50 cursor-not-allowed"
+                                                        : "cursor-pointer"
+                                                        }`}
                                                 />
                                             </PaginationItem>
 
-                                            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
-                                                <PaginationItem key={pageNumber}>
-                                                    <PaginationLink
-                                                        href="#"
-                                                        isActive={pageNumber === currentPage}
-                                                        onClick={(event) => {
-                                                            event.preventDefault()
-                                                            handlePageChange(pageNumber)
-                                                        }}
-                                                        className={pageNumber === currentPage ? 'bg-[#1A0089] text-white! hover:bg-[#14006b] md:text-xs text-[11px]' : 'text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px] md:text-xs text-[11px]'}
-                                                    >
-                                                        {pageNumber}
-                                                    </PaginationLink>
-                                                </PaginationItem>
-                                            ))}
+                                            {getPaginationPages(currentPage, pageCount).map(
+                                                (page, index) => {
+                                                    if (page === "...") {
+                                                        return (
+                                                            <PaginationItem key={`ellipsis-${index}`}>
+                                                                <PaginationEllipsis />
+                                                            </PaginationItem>
+                                                        );
+                                                    }
+
+                                                    return (
+                                                        <PaginationItem key={page}>
+                                                            <PaginationLink
+                                                                href="#"
+                                                                isActive={page === currentPage}
+                                                                onClick={(event) => {
+                                                                    event.preventDefault();
+                                                                    setCurrentPage(page);
+                                                                }}
+                                                                className={`md:text-xs text-[11px] cursor-pointer ${page === currentPage
+                                                                    ? "bg-[#1A0089] text-white! hover:bg-[#14006b]"
+                                                                    : "text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]"
+                                                                    }`}
+                                                            >
+                                                                {page}
+                                                            </PaginationLink>
+                                                        </PaginationItem>
+                                                    );
+                                                }
+                                            )}
 
                                             <PaginationItem>
                                                 <PaginationNext
                                                     href="#"
                                                     onClick={(event) => {
-                                                        event.preventDefault()
-                                                        if (currentPage < pageCount) handlePageChange(currentPage + 1)
+                                                        event.preventDefault();
+
+                                                        if (currentPage < pageCount) {
+                                                            setCurrentPage((page) => page + 1);
+                                                        }
                                                     }}
                                                     aria-disabled={currentPage >= pageCount}
-                                                    className="text-[#1A0089]! hover:text-[#14006b]! border-[#1A00894b] border-[0.5px] md:text-xs text-[11px]"
+                                                    className={`text-[#1A0089]! hover:text-[#14006b]! border-[#1A00894b] border-[0.5px] md:text-xs text-[11px] ${currentPage >= pageCount
+                                                        ? "opacity-50 cursor-not-allowed"
+                                                        : "cursor-pointer"
+                                                        }`}
                                                 />
                                             </PaginationItem>
                                         </PaginationContent>
