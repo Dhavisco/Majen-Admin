@@ -32,6 +32,7 @@ import {
 import {
     Pagination,
     PaginationContent,
+    PaginationEllipsis,
     PaginationItem,
     PaginationLink,
     PaginationNext,
@@ -40,6 +41,7 @@ import {
 
 import DashboardLayout from '@/app/components/DashboardLayout/DashboardLayout';
 import { FaArrowDownLong } from 'react-icons/fa6';
+import { getPaginationPages, getPaginationRange } from '@/app/utils/pagination';
 
 const OrderPage: React.FC = () => {
     const [activeTab, setActiveTab] = useState('all');
@@ -144,6 +146,12 @@ const OrderPage: React.FC = () => {
                 return <Badge variant="secondary">{status}</Badge>;
         }
     };
+
+    const { start, end } = getPaginationRange(
+        currentPage,
+        perPage,
+        totalCount,
+    );
 
     const formatAmount = (value?: string | number) => {
         const num = typeof value === 'string' ? Number.parseFloat(value) : value ?? 0;
@@ -304,7 +312,9 @@ const OrderPage: React.FC = () => {
 
                         <div className="flex items-center justify-between border-t w-full py-4">
                             <p className="md:text-sm text-xs text-muted-foreground font-medium">
-                                Showing {records.length} of {totalCount} orders
+
+                                Showing {start} - {end} of {totalCount} orders
+
                             </p>
 
                             <div className="font-medium">
@@ -315,42 +325,73 @@ const OrderPage: React.FC = () => {
                                                 href="#"
                                                 onClick={(event) => {
                                                     event.preventDefault();
-                                                    if (currentPage > 1) setCurrentPage((page) => page - 1);
+
+                                                    if (currentPage > 1) {
+                                                        setCurrentPage((page) => page - 1);
+                                                    }
                                                 }}
                                                 aria-disabled={currentPage <= 1}
-                                                className={`text-[#1A0089]! hover:text-[#14006b] border-[#1A00894b] md:text-xs text-[11px] border-[0.5px] ${currentPage <= 1 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                                className={`text-[#1A0089]! hover:text-[#14006b] border-[#1A00894b] md:text-xs text-[11px] border-[0.5px] ${currentPage <= 1
+                                                    ? "opacity-50 cursor-not-allowed"
+                                                    : "cursor-pointer"
+                                                    }`}
                                             />
                                         </PaginationItem>
-                                        {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
-                                            <PaginationItem key={pageNumber}>
-                                                <PaginationLink
-                                                    href="#"
-                                                    isActive={pageNumber === currentPage}
-                                                    onClick={(event) => {
-                                                        event.preventDefault();
-                                                        setCurrentPage(pageNumber);
-                                                    }}
-                                                    className={`${pageNumber === currentPage ? 'bg-[#1A0089] text-white! hover:bg-[#14006b]' : 'text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]'} md:text-xs text-[11px] cursor-pointer`}
-                                                >
-                                                    {pageNumber}
-                                                </PaginationLink>
-                                            </PaginationItem>
-                                        ))}
+
+                                        {getPaginationPages(currentPage, pageCount).map(
+                                            (page, index) => {
+                                                if (page === "...") {
+                                                    return (
+                                                        <PaginationItem key={`ellipsis-${index}`}>
+                                                            <PaginationEllipsis />
+                                                        </PaginationItem>
+                                                    );
+                                                }
+
+                                                return (
+                                                    <PaginationItem key={page}>
+                                                        <PaginationLink
+                                                            href="#"
+                                                            isActive={page === currentPage}
+                                                            onClick={(event) => {
+                                                                event.preventDefault();
+                                                                setCurrentPage(page);
+                                                            }}
+                                                            className={`md:text-xs text-[11px] cursor-pointer ${page === currentPage
+                                                                ? "bg-[#1A0089] text-white! hover:bg-[#14006b]"
+                                                                : "text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]"
+                                                                }`}
+                                                        >
+                                                            {page}
+                                                        </PaginationLink>
+                                                    </PaginationItem>
+                                                );
+                                            }
+                                        )}
+
                                         <PaginationItem>
                                             <PaginationNext
                                                 href="#"
                                                 onClick={(event) => {
                                                     event.preventDefault();
-                                                    if (currentPage < pageCount) setCurrentPage((page) => page + 1);
+
+                                                    if (currentPage < pageCount) {
+                                                        setCurrentPage((page) => page + 1);
+                                                    }
                                                 }}
                                                 aria-disabled={currentPage >= pageCount}
-                                                className={`text-[#1A0089]! hover:text-[#14006b]! border-[#1A00894b] border-[0.5px] md:text-xs text-[11px] ${currentPage >= pageCount ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                                className={`text-[#1A0089]! hover:text-[#14006b]! border-[#1A00894b] border-[0.5px] md:text-xs text-[11px] ${currentPage >= pageCount
+                                                    ? "opacity-50 cursor-not-allowed"
+                                                    : "cursor-pointer"
+                                                    }`}
                                             />
                                         </PaginationItem>
                                     </PaginationContent>
                                 </Pagination>
                             </div>
                         </div>
+
+
                     </div>
                 </div>
             </div>
