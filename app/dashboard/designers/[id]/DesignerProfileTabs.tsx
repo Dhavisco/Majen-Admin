@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import {
     Pagination,
     PaginationContent,
+    PaginationEllipsis,
     PaginationItem,
     PaginationLink,
     PaginationNext,
@@ -37,6 +38,7 @@ import {
 } from '@/lib/api/designers'
 import { formatDate } from '@/hooks/designers/useDesigners'
 import { removeReview, restoreReview } from '@/lib/api/reports'
+import { getPaginationPages, getPaginationRange } from '@/app/utils/pagination'
 
 type DesignerProfileTabsProps = {
     designer: Designer
@@ -217,9 +219,19 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
     })
 
     const productMeta = productsData?.meta
-    const productPageCount = productMeta?.pageCount ?? 1
+    const productTotalCount = productMeta?.totalCount ?? 0
+    const productPerPage = productMeta?.perPage ?? productLimit //using requested limit as fallback
+    const derivedProductPageCount = Math.ceil(productTotalCount / productPerPage)
+    const productPageCount = Math.max(derivedProductPageCount, 1)
+    // const productPageCount = productMeta?.pageCount ?? 1
     const canPreviousProducts = productPage > 1
     const canNextProducts = productPage < productPageCount
+
+    const { start: productStart, end: productEnd } = getPaginationRange(
+        productPage,
+        productPerPage,
+        productTotalCount,
+    );
 
     const statusCounts = useMemo(() => {
         const groupCounts = productsCountsData?.groupProductCountsByStatus ?? {}
@@ -253,11 +265,20 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
 
     const orderMeta = ordersData?.meta
     const orderTotalCount = orderMeta?.totalCount ?? 0
+    // const orderPageCount = orderMeta?.pageCount ?? 1
     const orderPerPage = orderMeta?.perPage ?? orderLimit //using requested limit as fallback
+    const derivedorderPageCount = Math.ceil(orderTotalCount / orderPerPage)
     const orderTotalPages = Math.ceil(orderTotalCount / orderPerPage)
+    const orderPageCount = Math.max(derivedorderPageCount, 1)
 
     const canPreviousOrders = orderPage > 1
     const canNextOrders = orderPage < orderTotalPages
+
+    const { start: orderStart, end: orderEnd } = getPaginationRange(
+        orderPage,
+        orderPerPage,
+        orderTotalCount,
+    );
 
 
     const orderRows = useMemo(() => {
@@ -393,11 +414,20 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
 
     const transactionMeta = transactionsData?.meta
     const totalCount = transactionMeta?.totalCount ?? 0
+    // const transactionPageCount = transactionMeta?.pageCount ?? 1
     const transactionPerPage = transactionMeta?.perPage ?? transactionLimit // fallback to your requested limit
     const transactionTotalPages = Math.ceil(totalCount / transactionPerPage)
+    const derivedTransactionPageCount = Math.ceil(totalCount / transactionPerPage)
+    const transactionPageCount = Math.max(derivedTransactionPageCount)
 
     const canPreviousTransactions = transactionPage > 1
     const canNextTransactions = transactionPage < transactionTotalPages
+
+    const { start: transactionStart, end: transactionEnd } = getPaginationRange(
+        transactionPage,
+        transactionPerPage,
+        totalCount,
+    );
 
 
     const financialRows = useMemo(() => {
@@ -414,11 +444,20 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
 
     const reviewMeta = reviewsData?.meta
     const reviewTotalCount = reviewMeta?.totalCount ?? 0
+    // const reviewPageCount = reviewMeta?.pageCount ?? 1
+    const derivedReviewPageCount = Math.ceil(reviewTotalCount / reviewLimit)
+    const reviewPageCount = Math.max(derivedReviewPageCount)
     const reviewPerPage = reviewLimit // fallback to your requested limit
     const reviewTotalPages = Math.ceil(reviewTotalCount / reviewPerPage)
 
     const canPreviousReviews = reviewPage > 1
     const canNextReviews = reviewPage < reviewTotalPages
+
+    const { start: reviewStart, end: reviewEnd } = getPaginationRange(
+        reviewPage,
+        reviewPerPage,
+        reviewTotalCount,
+    );
 
 
     const reviewRows = useMemo(() => {
@@ -865,7 +904,7 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
 
                     <div className="flex flex-col gap-3 border-t px-3 py-4 sm:px-4 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                            Showing {productRows.length} of {productMeta?.totalCount ?? 0} products
+                            Showing {productStart} - {productEnd} of {productTotalCount} products
                         </p>
 
                         <Pagination className="mx-0 w-auto justify-start sm:justify-end">
@@ -884,6 +923,37 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
                                     />
                                 </PaginationItem>
 
+                                {getPaginationPages(productPage, productPageCount).map(
+                                    (page, index) => {
+                                        if (page === "...") {
+                                            return (
+                                                <PaginationItem key={`ellipsis-${index}`}>
+                                                    <PaginationEllipsis />
+                                                </PaginationItem>
+                                            );
+                                        }
+
+                                        return (
+                                            <PaginationItem key={page}>
+                                                <PaginationLink
+                                                    href="#"
+                                                    isActive={page === productPage}
+                                                    onClick={(event) => {
+                                                        event.preventDefault();
+                                                        setProductPage(page);
+                                                    }}
+                                                    className={`md:text-xs text-[11px] cursor-pointer ${page === productPage
+                                                        ? "bg-[#1A0089] text-white! hover:bg-[#14006b]"
+                                                        : "text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]"
+                                                        }`}
+                                                >
+                                                    {page}
+                                                </PaginationLink>
+                                            </PaginationItem>
+                                        );
+                                    }
+                                )}
+                                {/* 
                                 {Array.from({ length: productPageCount }, (_, i) => i + 1).map((pageNum) => (
                                     <PaginationItem key={pageNum}>
                                         <PaginationLink
@@ -901,7 +971,7 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
                                             {pageNum}
                                         </PaginationLink>
                                     </PaginationItem>
-                                ))}
+                                ))} */}
 
                                 <PaginationItem>
                                     <PaginationNext
@@ -973,7 +1043,7 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
 
                             <div className="flex flex-col gap-3 border-t px-3 py-4 sm:px-4 sm:flex-row sm:items-center sm:justify-between overflow-x-auto scrollbar-thin w-full mt-4 max-w-[calc(100vw-3rem)] md:max-w-[calc(100vw-10rem)] lg:max-w-full">
                                 <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                                    Showing {orderRows.length} of {orderMeta?.totalCount ?? 0} orders
+                                    Showing {orderStart} - {orderEnd} of {orderMeta?.totalCount ?? 0} orders
                                 </p>
 
                                 <Pagination className="mx-0 w-auto justify-start sm:justify-end">
@@ -992,7 +1062,38 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
                                             />
                                         </PaginationItem>
 
-                                        {Array.from({ length: orderTotalPages }, (_, i) => i + 1).map((pageNum) => (
+                                        {getPaginationPages(orderPage, orderPageCount).map(
+                                            (page, index) => {
+                                                if (page === "...") {
+                                                    return (
+                                                        <PaginationItem key={`ellipsis-${index}`}>
+                                                            <PaginationEllipsis />
+                                                        </PaginationItem>
+                                                    );
+                                                }
+
+                                                return (
+                                                    <PaginationItem key={page}>
+                                                        <PaginationLink
+                                                            href="#"
+                                                            isActive={page === orderPage}
+                                                            onClick={(event) => {
+                                                                event.preventDefault();
+                                                                setOrderPage(page);
+                                                            }}
+                                                            className={`md:text-xs text-[11px] cursor-pointer ${page === orderPage
+                                                                ? "bg-[#1A0089] text-white! hover:bg-[#14006b]"
+                                                                : "text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]"
+                                                                }`}
+                                                        >
+                                                            {page}
+                                                        </PaginationLink>
+                                                    </PaginationItem>
+                                                );
+                                            }
+                                        )}
+
+                                        {/* {Array.from({ length: orderTotalPages }, (_, i) => i + 1).map((pageNum) => (
                                             <PaginationItem key={pageNum}>
                                                 <PaginationLink
                                                     href="#"
@@ -1009,7 +1110,7 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
                                                     {pageNum}
                                                 </PaginationLink>
                                             </PaginationItem>
-                                        ))}
+                                        ))} */}
 
                                         <PaginationItem>
                                             <PaginationNext
@@ -1088,7 +1189,7 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
 
                             <div className="flex flex-col gap-3 border-t px-3 py-4 sm:px-4 sm:flex-row sm:items-center sm:justify-between overflow-x-auto scrollbar-thin w-full mt-4 max-w-[calc(100vw-3rem)] md:max-w-[calc(100vw-10rem)] lg:max-w-full">
                                 <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                                    Showing {financialRows.length} of {transactionMeta?.totalCount ?? 0} transactions
+                                    Showing {transactionStart} - {transactionEnd} of {transactionMeta?.totalCount ?? 0} transactions
                                 </p>
 
                                 <Pagination className="mx-0 w-auto justify-start sm:justify-end">
@@ -1107,24 +1208,36 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
                                             />
                                         </PaginationItem>
 
-                                        {Array.from({ length: transactionTotalPages }, (_, i) => i + 1).map((pageNum) => (
-                                            <PaginationItem key={pageNum}>
-                                                <PaginationLink
-                                                    href="#"
-                                                    isActive={pageNum === transactionPage}
-                                                    onClick={(e) => {
-                                                        e.preventDefault()
-                                                        setTransactionPage(pageNum)
-                                                    }}
-                                                    className={`${pageNum === transactionPage
-                                                        ? 'bg-[#1A0089] text-white! hover:bg-[#14006b]'
-                                                        : 'text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]'
-                                                        } text-xs cursor-pointer`}
-                                                >
-                                                    {pageNum}
-                                                </PaginationLink>
-                                            </PaginationItem>
-                                        ))}
+                                        {getPaginationPages(transactionPage, transactionPageCount).map(
+                                            (page, index) => {
+                                                if (page === "...") {
+                                                    return (
+                                                        <PaginationItem key={`ellipsis-${index}`}>
+                                                            <PaginationEllipsis />
+                                                        </PaginationItem>
+                                                    );
+                                                }
+
+                                                return (
+                                                    <PaginationItem key={page}>
+                                                        <PaginationLink
+                                                            href="#"
+                                                            isActive={page === transactionPage}
+                                                            onClick={(event) => {
+                                                                event.preventDefault();
+                                                                setTransactionPage(page);
+                                                            }}
+                                                            className={`md:text-xs text-[11px] cursor-pointer ${page === transactionPage
+                                                                ? "bg-[#1A0089] text-white! hover:bg-[#14006b]"
+                                                                : "text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]"
+                                                                }`}
+                                                        >
+                                                            {page}
+                                                        </PaginationLink>
+                                                    </PaginationItem>
+                                                );
+                                            }
+                                        )}
 
                                         <PaginationItem>
                                             <PaginationNext
@@ -1217,7 +1330,7 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
 
                             <div className="flex flex-col gap-3 border-t px-3 py-4 sm:px-4 sm:flex-row sm:items-center sm:justify-between">
                                 <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                                    Showing {reviewRows.length} of {reviewMeta?.totalCount ?? 0} reviews
+                                    Showing {reviewStart} - {reviewEnd} of {reviewMeta?.totalCount ?? 0} reviews
                                 </p>
 
                                 <Pagination className="mx-0 w-auto justify-start sm:justify-end">
@@ -1236,24 +1349,36 @@ export default function DesignerProfileTabs({ designer }: DesignerProfileTabsPro
                                             />
                                         </PaginationItem>
 
-                                        {Array.from({ length: reviewTotalPages }, (_, i) => i + 1).map((pageNum) => (
-                                            <PaginationItem key={pageNum}>
-                                                <PaginationLink
-                                                    href="#"
-                                                    isActive={pageNum === reviewPage}
-                                                    onClick={(e) => {
-                                                        e.preventDefault()
-                                                        setReviewPage(pageNum)
-                                                    }}
-                                                    className={`${pageNum === reviewPage
-                                                        ? 'bg-[#1A0089] text-white! hover:bg-[#14006b]'
-                                                        : 'text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]'
-                                                        } text-xs cursor-pointer`}
-                                                >
-                                                    {pageNum}
-                                                </PaginationLink>
-                                            </PaginationItem>
-                                        ))}
+                                        {getPaginationPages(reviewPage, reviewPageCount).map(
+                                            (page, index) => {
+                                                if (page === "...") {
+                                                    return (
+                                                        <PaginationItem key={`ellipsis-${index}`}>
+                                                            <PaginationEllipsis />
+                                                        </PaginationItem>
+                                                    );
+                                                }
+
+                                                return (
+                                                    <PaginationItem key={page}>
+                                                        <PaginationLink
+                                                            href="#"
+                                                            isActive={page === reviewPage}
+                                                            onClick={(event) => {
+                                                                event.preventDefault();
+                                                                setReviewPage(page);
+                                                            }}
+                                                            className={`md:text-xs text-[11px] cursor-pointer ${page === reviewPage
+                                                                ? "bg-[#1A0089] text-white! hover:bg-[#14006b]"
+                                                                : "text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]"
+                                                                }`}
+                                                        >
+                                                            {page}
+                                                        </PaginationLink>
+                                                    </PaginationItem>
+                                                );
+                                            }
+                                        )}
 
                                         <PaginationItem>
                                             <PaginationNext

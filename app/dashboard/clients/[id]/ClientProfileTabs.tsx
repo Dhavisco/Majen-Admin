@@ -6,9 +6,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { Button } from '@/components/ui/button'
 import ModerationActionButton, { type ModerationActionType } from '@/app/components/ModerationAction/ModerationActionButton'
-import { Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination'
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination'
 import { addClientNote, getClientOrders, type ClientDetail, type ClientOrderRecord } from '@/lib/api/clients'
 import { banUser, flagUser, getActiveOrders, reactivateUser, suspendUser, unBanUser } from '@/lib/api/designers'
+import { getPaginationPages, getPaginationRange } from '@/app/utils/pagination'
 
 type ClientProfileTabsProps = {
     client: ClientDetail
@@ -134,6 +135,15 @@ export default function ClientProfileTabs({ client, clientId }: ClientProfileTab
     const orders = ordersData?.records ?? []
     const orderMeta = ordersData?.meta
     const pageCount = Math.max(Math.ceil((orderMeta?.totalCount ?? 0) / (orderMeta?.perPage ?? ORDER_PAGE_SIZE)), 1)
+    const perPage = ordersData?.meta?.perPage ?? ORDER_PAGE_SIZE
+    const totalCount = orderMeta?.totalCount ?? 0
+
+    const { start, end } = getPaginationRange(
+        currentPage,
+        perPage,
+        totalCount,
+    );
+
 
     const fullName = `${client.firstName} ${client.lastName}`.trim() || '—'
     const notes = client.notesReceived ?? []
@@ -456,17 +466,17 @@ export default function ClientProfileTabs({ client, clientId }: ClientProfileTab
                                 ) : orders.map((order: ClientOrderRecord) => (
                                     <tr key={order.id} className="group border-b last:border-b-0 hover:bg-muted/40 transition-colors text-xs sm:text-sm">
                                         <td className="sticky left-0 z-10 border-r bg-white px-4 py-4 group-hover:bg-muted/40 transition-colors">
-                                            <Link href={`/dashboard/orders/${order.id}`} className="rounded-md border bg-gray-50 px-3 py-1 font-mono text-sm hover:border-[#1A0089]/30 hover:text-[#1A0089]">
-                                                {order.identifier}
+                                            <Link href={`/dashboard/orders/${order?.id}`} className="rounded-md border bg-gray-50 px-3 py-1 font-mono text-sm hover:border-[#1A0089]/30 hover:text-[#1A0089]">
+                                                {order?.identifier}
                                             </Link>
                                         </td>
-                                        <td className="px-4 py-4 font-medium">{order.items[0]?.product.title ?? '—'}</td>
+                                        <td className="px-4 py-4 font-medium">{order.items[0]?.product?.title ?? '—'}</td>
                                         <td className="px-4 py-4">
-                                            {order.creator.user.firstName} {order.creator.user.lastName}
+                                            {order.creator?.user?.firstName} {order.creator?.user?.lastName}
                                         </td>
-                                        <td className="px-4 py-4">{formatCurrency(order.price)}</td>
+                                        <td className="px-4 py-4">{formatCurrency(order?.price)}</td>
                                         <td className="px-4 py-4 text-muted-foreground">{formatDate(order.createdAt)}</td>
-                                        <td className="px-4 py-4"><OrderStatusPill status={order.status} /></td>
+                                        <td className="px-4 py-4"><OrderStatusPill status={order?.status} /></td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -475,7 +485,7 @@ export default function ClientProfileTabs({ client, clientId }: ClientProfileTab
                         {pageCount > 1 ? (
                             <div className="flex flex-col gap-3 border-t px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                                 <p className="text-xs sm:text-sm text-muted-foreground">
-                                    Showing {orders.length} of {orderMeta?.totalCount ?? 0} orders
+                                    Showing {start} - {end} of {totalCount} orders
                                 </p>
 
                                 <Pagination>
@@ -491,7 +501,38 @@ export default function ClientProfileTabs({ client, clientId }: ClientProfileTab
                                             />
                                         </PaginationItem>
 
-                                        {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
+                                        {getPaginationPages(currentPage, pageCount).map(
+                                            (page, index) => {
+                                                if (page === "...") {
+                                                    return (
+                                                        <PaginationItem key={`ellipsis-${index}`}>
+                                                            <PaginationEllipsis />
+                                                        </PaginationItem>
+                                                    );
+                                                }
+
+                                                return (
+                                                    <PaginationItem key={page}>
+                                                        <PaginationLink
+                                                            href="#"
+                                                            isActive={page === currentPage}
+                                                            onClick={(event) => {
+                                                                event.preventDefault();
+                                                                setCurrentPage(page);
+                                                            }}
+                                                            className={`md:text-xs text-[11px] cursor-pointer ${page === currentPage
+                                                                ? "bg-[#1A0089] text-white! hover:bg-[#14006b]"
+                                                                : "text-[#1A0089]! hover:bg-[#1A0089]/10 hover:text-[#14006b]! border-[#1A00894b] border-[0.5px]"
+                                                                }`}
+                                                        >
+                                                            {page}
+                                                        </PaginationLink>
+                                                    </PaginationItem>
+                                                );
+                                            }
+                                        )}
+
+                                        {/* {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
                                             <PaginationItem key={pageNumber}>
                                                 <PaginationLink
                                                     href="#"
@@ -504,7 +545,7 @@ export default function ClientProfileTabs({ client, clientId }: ClientProfileTab
                                                     {pageNumber}
                                                 </PaginationLink>
                                             </PaginationItem>
-                                        ))}
+                                        ))} */}
 
                                         <PaginationItem>
                                             <PaginationNext
