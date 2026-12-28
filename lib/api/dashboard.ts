@@ -20,6 +20,10 @@ export interface DashboardSummary {
     current: number;
     growth: number;
   };
+  sales: {
+    current: number;
+    growth: number;
+  };
 }
 
 interface DashboardSummaryResponse {

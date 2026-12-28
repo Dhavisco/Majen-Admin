@@ -47,6 +47,10 @@ export type TransactionsSummaryResponse = {
         revenue: {
           current: number
           growth: number
+        },
+        sales: {
+          current: number
+          growth: number
         }
         pendingPayouts: {
           sum: number

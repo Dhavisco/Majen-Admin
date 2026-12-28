@@ -99,6 +99,14 @@ export function useDashboard() {
           color: "bg-purple-200",
           route: "/dashboard/financials",
         },
+        {
+          title: "Platform Sales",
+          value: formatCurrency(dashboardSummary.sales.current),
+          indicator: { type: "percentage" as const, value: dashboardSummary.sales.growth },
+          icon: createElement(FaShoppingCart),
+          color: "bg-green-200",
+          route: "/dashboard/financials",
+        },
       ]
     : [];
 

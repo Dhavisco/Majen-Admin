@@ -186,7 +186,7 @@ const FinancialPage = () => {
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     <div className="rounded-2xl border bg-white p-5">
                         <p className="text-xs md:text-sm font-semibold tracking-wider text-muted-foreground uppercase">
                             Platform Revenue
@@ -196,6 +196,18 @@ const FinancialPage = () => {
                         </p>
                         <p className={`mt-2 text-xs md:text-sm font-medium ${((stats?.revenue.growth ?? 0) >= 0) ? 'text-green-600' : 'text-rose-600'}`}>
                             {(stats?.revenue.growth ?? 0) >= 0 ? '+' : ''}{stats?.revenue.growth ?? 0}% vs last month
+                        </p>
+                    </div>
+
+                    <div className="rounded-2xl border bg-white p-5">
+                        <p className="text-xs md:text-sm font-semibold tracking-wider text-muted-foreground uppercase">
+                            Platform Sales
+                        </p>
+                        <p className="mt-2 text-xl md:text-2xl font-bold tracking-tight">
+                            {formatCurrency(stats?.sales.current ?? 0)}
+                        </p>
+                        <p className={`mt-2 text-xs md:text-sm font-medium ${((stats?.sales.growth ?? 0) >= 0) ? 'text-green-600' : 'text-rose-600'}`}>
+                            {(stats?.sales.growth ?? 0) >= 0 ? '+' : ''}{stats?.sales.growth ?? 0}% vs last month
                         </p>
                     </div>
 
